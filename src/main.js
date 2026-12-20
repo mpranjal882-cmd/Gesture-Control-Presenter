@@ -1,0 +1,118 @@
+/**
+ * main.js
+ * Entry point. Creates every module and connects them. It holds no logic
+ * of its own beyond "when X happens, tell Y".
+ */
+import '@fontsource-variable/inter';
+import './styles/variables.css';
+import './styles/base.css';
+import './styles/start-screen.css';
+import './styles/presenter.css';
+import './styles/hud.css';
+
+import { ACTIONS, registerAction } from './core/actions.js';
+import { bus } from './core/eventBus.js';
+import { getState, setState } from './core/state.js';
+import { initKeyboard } from './input/keyboard.js';
+import { createDemoSource } from './slides/demoSlides.js';
+import { loadPdf } from './slides/pdfLoader.js';
+import { createSlideNavigator } from './slides/slideNavigator.js';
+import { createSlideRenderer } from './slides/slideRenderer.js';
+import { exitFullscreen, isFullscreen, msSinceFullscreenExit, toggleFullscreen } from './ui/fullscreen.js';
+import { createPresenterView } from './ui/presenterView.js';
+import { initStartScreen } from './ui/startScreen.js';
+import { createStatusHud } from './ui/statusHud.js';
+
+// ---- Create modules ------------------------------------------------------
+const presenter = createPresenterView();
+const renderer = createSlideRenderer({
+  stage: presenter.elements.stage,
+  viewport: presenter.elements.viewport,
+  canvases: presenter.elements.slideCanvases,
+});
+const slideNav = createSlideNavigator();
+const startScreen = initStartScreen({ onPdf: openPdf, onDemo: openDemo });
+createStatusHud();
+
+let currentSource = null;
+
+// ---- Opening and closing a presentation ---------------------------------
+
+/** Open a slide source (PDF or demo) and switch to the presenter view. */
+function startPresentation(source) {
+  currentSource?.destroy();
+  currentSource = source;
+  renderer.setSource(source);
+  startScreen.hide();
+  presenter.show(); // must be visible first so the stage has a real size
+  setState({ screen: 'presenter' });
+  slideNav.reset(source.count);
+}
+
+/** Close the presentation and go back to the start screen. */
+function stopPresentation() {
+  exitFullscreen();
+  renderer.reset();
+  currentSource?.destroy();
+  currentSource = null;
+  presenter.hide();
+  startScreen.show();
+  setState({ screen: 'start', slideCount: 0, slideIndex: 0 });
+}
+
+/** Load a PDF chosen on the start screen. */
+async function openPdf(file) {
+  startScreen.setBusy(true, `Opening “${file.name}”…`);
+  try {
+    const source = await loadPdf(file);
+    startScreen.setBusy(false);
+    startPresentation(source);
+  } catch (err) {
+    startScreen.setBusy(false);
+    startScreen.showError(err.message);
+  }
+}
+
+/** Start the built-in demo deck. */
+function openDemo() {
+  startPresentation(createDemoSource());
+}
+
+// Whenever the slide changes, draw it (animated if moving next/prev).
+bus.on('slide:change', ({ index, direction }) => {
+  renderer.show(index, direction).catch((err) => {
+    console.error('[main] could not render slide', index + 1, err);
+  });
+});
+
+// ---- Actions: the only way anything changes ----------------------------
+registerAction(ACTIONS.NEXT_SLIDE, () => slideNav.next());
+registerAction(ACTIONS.PREV_SLIDE, () => slideNav.prev());
+
+registerAction(ACTIONS.TOGGLE_PAUSE, () => {
+  const paused = !getState().paused;
+  setState({ paused });
+  return paused ? 'paused' : 'resumed';
+});
+
+registerAction(ACTIONS.TOGGLE_FULLSCREEN, () => toggleFullscreen());
+
+// Esc: leave fullscreen first; a second Esc closes the presentation.
+// The toolbar's close button passes { force: true } to close directly.
+registerAction(ACTIONS.EXIT, (payload) => {
+  if (payload?.force) {
+    stopPresentation();
+    return 'closed';
+  }
+  if (isFullscreen()) {
+    exitFullscreen();
+    return 'fullscreen-exited';
+  }
+  // The browser itself already used this same Esc press to leave fullscreen.
+  if (msSinceFullscreenExit() < 500) return false;
+  stopPresentation();
+  return 'closed';
+});
+
+// Shortcuts only work while presenting (not on the start screen).
+initKeyboard({ isEnabled: () => getState().screen === 'presenter' });

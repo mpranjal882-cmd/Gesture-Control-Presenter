@@ -1,0 +1,36 @@
+/* variables.css — design tokens for the whole app (dark futuristic theme). */
+:root {
+  /* Brand */
+  --accent: #6c5ce7;
+  --accent-light: #a29bfe;
+  --accent-rgb: 108, 92, 231;
+  --accent-glow: 0 0 24px rgba(var(--accent-rgb), 0.55);
+
+  /* Surfaces */
+  --bg: #07070d;
+  --bg-elevated: #0e0e1a;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-strong: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-accent: rgba(var(--accent-rgb), 0.5);
+
+  /* Text */
+  --text: #ecebff;
+  --text-dim: #9a98b8;
+  --text-faint: #5f5d7a;
+
+  /* Status */
+  --danger: #ff5a7a;
+  --success: #3ee6a8;
+  --warning: #ffc861;
+
+  /* Shape & motion */
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --blur: blur(18px);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Type */
+  --font: 'Inter Variable', Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+}

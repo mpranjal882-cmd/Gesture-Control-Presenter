@@ -1,0 +1,48 @@
+/* presenter.css — the slide stage and the stacked canvas layers. */
+.presenter {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(1200px 700px at 50% 50%, rgba(var(--accent-rgb), 0.1), transparent 70%),
+    var(--bg);
+  overflow: hidden;
+}
+
+/* The area the slide must fit inside (leaves room for the HUD). */
+.stage {
+  position: absolute;
+  inset: 64px 0 52px;
+  display: grid;
+  place-items: center;
+}
+.presenter.is-fullscreen .stage {
+  inset: 0;
+}
+
+/* Sized in JS to the slide's exact size; every layer fills it. */
+.slide-viewport {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+  box-shadow:
+    0 0 0 1px rgba(var(--accent-rgb), 0.25),
+    0 20px 80px rgba(0, 0, 0, 0.6),
+    0 0 60px rgba(var(--accent-rgb), 0.15);
+}
+.presenter.is-fullscreen .slide-viewport {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.layer--slide {
+  opacity: 0;
+  will-change: transform, opacity;
+}

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07070D" />
+    <meta
+      name="description"
+      content="AirSlide by Solvix Lab — control your presentation with hand gestures. AI runs fully in your browser, works offline, no data leaves your laptop."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>AirSlide by Solvix Lab</title>
+  </head>
+  <body>
+    <!-- ============ START SCREEN ============ -->
+    <main id="start-screen" class="start">
+      <header class="start__brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">AirSlide</span>
+        <span class="brand-by">by Solvix Lab</span>
+      </header>
+
+      <section class="start__hero">
+        <h1 class="start__title">AirSlide</h1>
+        <p class="start__tagline">Present without touching anything</p>
+      </section>
+
+      <section class="start__actions">
+        <label id="drop-zone" class="drop-zone glass" tabindex="0">
+          <input id="file-input" type="file" accept="application/pdf,.pdf" hidden />
+          <svg class="drop-zone__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+            <path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" />
+          </svg>
+          <span class="drop-zone__title">Drop your PDF here</span>
+          <span class="drop-zone__hint">or click to choose a file · stays on your device</span>
+        </label>
+
+        <div class="start__or" aria-hidden="true"><span>or</span></div>
+
+        <button id="demo-button" class="btn btn--primary" type="button">
+          <span aria-hidden="true">✨</span> Use Demo Slides
+        </button>
+
+        <p id="start-status" class="start__status" role="status" aria-live="polite"></p>
+      </section>
+
+      <footer class="start__footer">Built with ❤️ by Solvix Lab</footer>
+    </main>
+
+    <!-- ============ PRESENTER VIEW ============ -->
+    <section id="presenter" class="presenter" hidden>
+      <div id="stage" class="stage">
+        <!-- Sized by slideRenderer.js to the slide's exact on-screen size. -->
+        <div id="slide-viewport" class="slide-viewport">
+          <canvas id="slide-canvas-a" class="layer layer--slide"></canvas>
+          <canvas id="slide-canvas-b" class="layer layer--slide"></canvas>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="hud__top">
+          <div class="hud__brand">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span class="brand-name">AirSlide</span>
+          </div>
+          <div class="hud__status">
+            <span id="hud-gestures" class="pill">Gestures ON</span>
+          </div>
+          <div class="hud__buttons">
+            <button id="btn-fullscreen" class="icon-btn" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+            </button>
+            <button id="btn-close" class="icon-btn" type="button" title="Close presentation (Esc)" aria-label="Close presentation">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="hud__bottom">
+          <span id="slide-counter" class="counter" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
