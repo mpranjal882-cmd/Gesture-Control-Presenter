@@ -46,3 +46,14 @@
   opacity: 0;
   will-change: transform, opacity;
 }
+/* Overlays never block mouse clicks and always sit above both slide canvases. */
+.layer--draw,
+.layer--laser {
+  pointer-events: none;
+}
+.layer--draw {
+  z-index: 2;
+}
+.layer--laser {
+  z-index: 3;
+}

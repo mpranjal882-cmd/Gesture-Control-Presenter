@@ -29,6 +29,8 @@ import { exitFullscreen, isFullscreen, msSinceFullscreenExit, toggleFullscreen }
 import { createPresenterView } from './ui/presenterView.js';
 import { initStartScreen } from './ui/startScreen.js';
 import { createStatusHud } from './ui/statusHud.js';
+import { createDrawingLayer } from './overlay/drawingLayer.js';
+import { createLaserPointer } from './overlay/laserPointer.js';
 import { createHoldRing } from './ui/holdRing.js';
 import { createToast } from './ui/toast.js';
 
@@ -43,6 +45,8 @@ const slideNav = createSlideNavigator();
 const startScreen = initStartScreen({ onPdf: openPdf, onDemo: openDemo });
 const preview = createCameraPreview({ onRetry: startTracking });
 const gestures = createGestureEngine({ isPaused: () => getState().paused });
+const laser = createLaserPointer({ canvas: presenter.elements.laserCanvas, engine: gestures });
+const drawing = createDrawingLayer({ canvas: presenter.elements.drawCanvas, engine: gestures });
 createStatusHud();
 createDebugPanel(gestures);
 createToast();
@@ -140,6 +144,7 @@ function startPresentation(source) {
   startScreen.hide();
   presenter.show(); // must be visible first so the stage has a real size
   setState({ screen: 'presenter' });
+  drawing.reset(); // a new deck starts with no drawings
   slideNav.reset(source.count);
   startTracking();
 }
@@ -147,6 +152,7 @@ function startPresentation(source) {
 /** Close the presentation and go back to the start screen. */
 function stopPresentation() {
   stopTracking();
+  laser.stop();
   preview.hide();
   exitFullscreen();
   renderer.reset();
@@ -216,6 +222,9 @@ registerAction(ACTIONS.EXIT, (payload) => {
   stopPresentation();
   return 'closed';
 });
+
+registerAction(ACTIONS.CLEAR_DRAWINGS, () => drawing.clear());
+registerAction(ACTIONS.SET_PEN_COLOR, (index) => drawing.setColor(index));
 
 registerAction(ACTIONS.TOGGLE_DEBUG, () => {
   const debug = !getState().debug;

@@ -16,6 +16,8 @@ export function createPresenterView() {
       document.getElementById('slide-canvas-a'),
       document.getElementById('slide-canvas-b'),
     ],
+    drawCanvas: document.getElementById('draw-canvas'),
+    laserCanvas: document.getElementById('laser-canvas'),
   };
 
   const fullscreenButton = document.getElementById('btn-fullscreen');

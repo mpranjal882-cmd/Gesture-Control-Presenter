@@ -104,6 +104,37 @@ export const CONFIG = {
     fpsRefreshMs: 500,
   },
 
+  /** Camera → slide mapping. */
+  overlay: {
+    // Only the central 80% of the camera picture maps onto the slide, so the
+    // slide's edges are reachable without moving the hand out of view.
+    activeZone: 0.8,
+  },
+
+  /** Red laser dot (POINT gesture). */
+  laser: {
+    color: '#FF3030',
+    radiusPx: 7, // bright core
+    glowPx: 26, // soft halo around it
+    trailMs: 140, // how long the fading tail is
+    followMs: 30, // extra display smoothing between camera frames (60 Hz screens)
+    fadeOutMs: 220, // fade when you stop pointing
+  },
+
+  /** Air drawing (PINCH gesture). */
+  pen: {
+    widthRatio: 0.0045, // line width as a fraction of the slide width
+    minPointDistance: 0.002, // ignore smaller moves (fraction of slide) → no jitter blobs
+    clearFadeMs: 300,
+    // Keys 1–4. Chosen to stay visible on both dark and white slides.
+    colors: [
+      { name: 'Purple', value: '#7C6CFF' },
+      { name: 'Red', value: '#FF4757' },
+      { name: 'Green', value: '#2ED573' },
+      { name: 'Yellow', value: '#FFC312' },
+    ],
+  },
+
   /** Centre toast shown after every action. */
   toast: {
     visibleMs: 650, // fully visible time
