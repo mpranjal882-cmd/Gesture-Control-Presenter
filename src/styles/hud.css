@@ -263,6 +263,44 @@ body:not(.is-presenting) .camera-preview {
   object-fit: cover;
 }
 
+/* Switch-camera button (top-right of the preview; clearer on hover). */
+.camera-preview__switch {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(7, 7, 13, 0.65);
+  color: var(--text);
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity 0.2s,
+    border-color 0.2s;
+}
+.camera-preview:hover .camera-preview__switch,
+.camera-preview__switch:focus-visible {
+  opacity: 1;
+}
+.camera-preview__switch:hover {
+  border-color: var(--border-accent);
+}
+.camera-preview__switch svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .camera-preview__message {
   position: relative;
   min-height: 100%;

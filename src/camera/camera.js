@@ -1,7 +1,8 @@
 /**
  * camera.js
- * Starts and stops the front webcam, and turns the browser's cryptic camera
- * errors into friendly messages the presenter can act on.
+ * Starts and stops the front webcam, picks a real webcam over virtual
+ * cameras, and turns the browser's cryptic camera errors into friendly
+ * messages the presenter can act on.
  */
 import { CONFIG } from '../core/config.js';
 
@@ -56,14 +57,117 @@ function waitForFrames(video, timeoutMs = 8000) {
   });
 }
 
+// ---- Choosing which camera ------------------------------------------------
+// Laptops often list a "virtual camera" first (Windows Phone Link, OBS…).
+// Chrome opens the first one by default, which can show a black picture, so
+// we prefer a real webcam unless the presenter picked a camera themselves.
+
+const VIRTUAL_CAMERA = /virtual|obs|snap camera|droidcam|camo|manycam|xsplit|broadcast|iriun|epoccam|ndi/i;
+const STORAGE_KEY = 'airslide.cameraId';
+
+/** True if a camera's name looks like a software (virtual) camera. */
+export function isVirtualCamera(label) {
+  return VIRTUAL_CAMERA.test(label || '');
+}
+
+/** The camera the presenter chose last time (or null). */
+function savedCameraId() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null; // storage blocked (private mode etc.)
+  }
+}
+
+/** Remember the presenter's camera choice for next time. */
+export function saveCameraId(deviceId) {
+  try {
+    localStorage.setItem(STORAGE_KEY, deviceId);
+  } catch {
+    // ignore: the choice just won't be remembered
+  }
+}
+
+/**
+ * All video cameras: [{ deviceId, label }]. Labels are empty until the user
+ * has allowed camera access once.
+ */
+export async function listCameras() {
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices
+      .filter((d) => d.kind === 'videoinput')
+      .map((d) => ({ deviceId: d.deviceId, label: d.label }));
+  } catch {
+    return [];
+  }
+}
+
+/** Pick a camera: the saved choice if it still exists, else the first real webcam. */
+function preferredCamera(cameras) {
+  const saved = savedCameraId();
+  if (saved && cameras.some((c) => c.deviceId === saved)) return saved;
+  const real = cameras.find((c) => c.label && !isVirtualCamera(c.label));
+  return real?.deviceId ?? null;
+}
+
+/** Ask the browser for a camera stream (a specific device, or the default). */
+function openStream(deviceId) {
+  const { width, height, frameRate, facingMode } = CONFIG.camera;
+  return navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: {
+      ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode }),
+      width: { ideal: width },
+      height: { ideal: height },
+      frameRate: { ideal: frameRate },
+    },
+  });
+}
+
+/**
+ * Get a stream from the best camera. If the browser handed us a virtual
+ * camera although a real webcam exists (first visit: names were hidden until
+ * permission was granted), switch to the real one.
+ */
+async function openBestStream(requestedId) {
+  let deviceId = requestedId ?? preferredCamera(await listCameras());
+  let stream;
+  try {
+    stream = await openStream(deviceId);
+  } catch (err) {
+    // The remembered camera vanished or is busy: fall back to the default.
+    if (!deviceId || err?.name === 'NotAllowedError') throw err;
+    deviceId = null;
+    stream = await openStream(null);
+  }
+
+  const label = stream.getVideoTracks()[0]?.label ?? '';
+  if (!requestedId && isVirtualCamera(label)) {
+    const real = (await listCameras()).find((c) => c.label && !isVirtualCamera(c.label));
+    if (real) {
+      try {
+        const better = await openStream(real.deviceId);
+        stream.getTracks().forEach((t) => t.stop());
+        stream = better;
+      } catch {
+        // real webcam busy: keep the virtual one rather than nothing
+      }
+    }
+  }
+  return stream;
+}
+
 /**
  * Start the webcam and play it in `video`.
  * @param {HTMLVideoElement} video
- * @param {() => void} [onEnded] called if the camera stops by itself (unplugged)
- * @returns {Promise<{ width: number, height: number }>} real camera size
+ * @param {object} [options]
+ * @param {string} [options.deviceId]  a specific camera (from the switch button)
+ * @param {() => void} [options.onEnded] called if the camera stops by itself (unplugged)
+ * @returns {Promise<{ width, height, deviceId, label }>} the camera actually used
  * @throws {CameraError}
  */
-export async function startCamera(video, onEnded) {
+export async function startCamera(video, { deviceId, onEnded } = {}) {
   if (!window.isSecureContext) {
     throw new CameraError('insecure', 'The camera only works on https:// or localhost. Open AirSlide from a secure address.');
   }
@@ -71,18 +175,9 @@ export async function startCamera(video, onEnded) {
     throw new CameraError('unsupported', 'This browser cannot use the camera. Please use Chrome, Edge or Firefox.');
   }
 
-  const { width, height, frameRate, facingMode } = CONFIG.camera;
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode,
-        width: { ideal: width },
-        height: { ideal: height },
-        frameRate: { ideal: frameRate },
-      },
-    });
+    stream = await openBestStream(deviceId);
   } catch (err) {
     throw toCameraError(err);
   }
@@ -101,7 +196,12 @@ export async function startCamera(video, onEnded) {
     throw err instanceof CameraError ? err : toCameraError(err);
   }
 
-  return { width: video.videoWidth, height: video.videoHeight };
+  return {
+    width: video.videoWidth,
+    height: video.videoHeight,
+    deviceId: track?.getSettings().deviceId ?? null,
+    label: track?.label ?? 'Camera',
+  };
 }
 
 /** Stop the webcam completely (the camera light turns off). */

@@ -21,9 +21,10 @@ const HAND_COLORS = ['#A29BFE', '#55EFC4']; // first hand, second hand
 
 /**
  * @param {object} options
- * @param {() => void} options.onRetry  called when the Retry button is pressed
+ * @param {() => void} options.onRetry   called when the Retry button is pressed
+ * @param {() => void} options.onSwitch  called when the switch-camera button is pressed
  */
-export function createCameraPreview({ onRetry }) {
+export function createCameraPreview({ onRetry, onSwitch }) {
   const root = document.getElementById('camera-preview');
   const video = document.getElementById('camera-video');
   const canvas = document.getElementById('camera-skeleton');
@@ -36,7 +37,10 @@ export function createCameraPreview({ onRetry }) {
   let position = null; // { left, top } once the user drags the box
   let hadHands = false;
 
+  const switchButton = document.getElementById('camera-switch');
+
   retryButton.addEventListener('click', () => onRetry());
+  switchButton.addEventListener('click', () => onSwitch());
 
   // ---- Size ---------------------------------------------------------------
 
@@ -179,6 +183,10 @@ export function createCameraPreview({ onRetry }) {
     clear,
     showMessage,
     hideMessage,
+    /** Show the switch-camera button only when there is more than one camera. */
+    setCameraCount(count) {
+      switchButton.hidden = count < 2;
+    },
     show: () => {
       root.hidden = false;
       clampPosition();

@@ -28,6 +28,8 @@ function messageFor({ name, result }) {
       return result === 'on' ? '🛠 Debug on' : '🛠 Debug off';
     case ACTIONS.RESET_ZOOM:
       return '🔍 Zoom reset';
+    case ACTIONS.SWITCH_CAMERA:
+      return `📷 ${String(result).replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, '')}`; // drop USB ids
     case ACTIONS.SET_PEN_COLOR:
       return typeof result === 'string' ? `🖊 ${result} pen` : null;
     default:

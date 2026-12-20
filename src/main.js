@@ -10,7 +10,7 @@ import './styles/start-screen.css';
 import './styles/presenter.css';
 import './styles/hud.css';
 
-import { startCamera, stopCamera } from './camera/camera.js';
+import { listCameras, saveCameraId, startCamera, stopCamera } from './camera/camera.js';
 import { ACTIONS, registerAction, runAction } from './core/actions.js';
 import { CONFIG } from './core/config.js';
 import { bus } from './core/eventBus.js';
@@ -43,7 +43,10 @@ const renderer = createSlideRenderer({
 });
 const slideNav = createSlideNavigator();
 const startScreen = initStartScreen({ onPdf: openPdf, onDemo: openDemo });
-const preview = createCameraPreview({ onRetry: startTracking });
+const preview = createCameraPreview({
+  onRetry: () => startTracking(),
+  onSwitch: () => runAction(ACTIONS.SWITCH_CAMERA, { source: 'ui' }),
+});
 const gestures = createGestureEngine({ isPaused: () => getState().paused });
 const laser = createLaserPointer({ canvas: presenter.elements.laserCanvas, engine: gestures });
 const drawing = createDrawingLayer({ canvas: presenter.elements.drawCanvas, engine: gestures });
@@ -61,6 +64,8 @@ let currentSource = null;
 let trackingLoop = null;
 let trackingSession = 0; // increases on every start/stop, cancels stale starts
 let lastFpsUpdate = 0;
+let cameras = []; // available cameras (for the switch button)
+let currentCameraId = null;
 
 /** Called for every new camera frame with the hands that were found. */
 function handleFrame({ hands, timestamp, fps }) {
@@ -77,8 +82,9 @@ function handleFrame({ hands, timestamp, fps }) {
  * Start the webcam, load the hand model (both in parallel) and begin the
  * tracking loop. Any failure shows a friendly message with a Retry button;
  * the keyboard keeps working either way.
+ * @param {string} [deviceId] a specific camera (from the switch button)
  */
-async function startTracking() {
+async function startTracking(deviceId) {
   stopTracking();
   const session = trackingSession;
   preview.show();
@@ -89,13 +95,18 @@ async function startTracking() {
   trackerPromise.catch(() => {}); // handled below; avoid "unhandled" warnings
 
   try {
-    const size = await startCamera(preview.video, () => {
+    const onEnded = () => {
       if (session !== trackingSession) return;
       stopTracking();
       preview.showMessage('The camera was disconnected. Plug it back in, then press Retry.', { isError: true, showRetry: true });
       setState({ cameraStatus: 'error' });
-    });
+    };
+    const size = await startCamera(preview.video, { deviceId, onEnded });
     if (session !== trackingSession) return stopCamera(preview.video);
+    currentCameraId = size.deviceId;
+    cameras = await listCameras();
+    preview.setCameraCount(cameras.length);
+    console.info(`[main] camera: ${size.label}`);
     preview.setVideoSize(size.width, size.height);
     gestures.setAspect(size.width / size.height);
 
@@ -221,6 +232,16 @@ registerAction(ACTIONS.EXIT, (payload) => {
   if (msSinceFullscreenExit() < 500) return false;
   stopPresentation();
   return 'closed';
+});
+
+// Use the next camera in the list and remember the choice for next time.
+registerAction(ACTIONS.SWITCH_CAMERA, () => {
+  if (cameras.length < 2) return false;
+  const index = cameras.findIndex((c) => c.deviceId === currentCameraId);
+  const next = cameras[(index + 1) % cameras.length];
+  saveCameraId(next.deviceId);
+  startTracking(next.deviceId);
+  return next.label || 'Next camera';
 });
 
 registerAction(ACTIONS.CLEAR_DRAWINGS, () => drawing.clear());

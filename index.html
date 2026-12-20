@@ -112,6 +112,12 @@
         <video id="camera-video" class="camera-preview__video" autoplay muted playsinline></video>
         <canvas id="camera-skeleton" class="camera-preview__skeleton"></canvas>
       </div>
+      <button id="camera-switch" class="camera-preview__switch" type="button" title="Switch camera (K)" aria-label="Switch camera" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <path d="M9 12.5a3 3 0 0 1 5.2-2M15 11.5a3 3 0 0 1-5.2 2M14.5 8.5v2h-2M9.5 15.5v-2h2" />
+        </svg>
+      </button>
       <div id="camera-message" class="camera-preview__message" role="status" aria-live="polite" hidden>
         <p id="camera-message-text"></p>
         <button id="camera-retry" class="btn btn--small" type="button" hidden>Retry</button>
