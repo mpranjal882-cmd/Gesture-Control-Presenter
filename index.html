@@ -202,6 +202,18 @@
         <!-- Centre toast after every action -->
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+        <!-- Top banner: performance notices and hand tips -->
+        <div id="notice" class="notice glass" role="status" aria-live="polite" hidden>
+          <span class="notice__icon" aria-hidden="true"></span>
+          <div class="notice__content">
+            <p class="notice__title"></p>
+            <div class="notice__body"></div>
+          </div>
+          <button class="notice__close" type="button" aria-label="Dismiss">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+
         <!-- First-time interactive tutorial -->
         <div id="tutorial" class="tutorial glass" role="dialog" aria-label="Gesture tutorial" aria-live="polite" hidden>
           <div class="tutorial__dots" aria-hidden="true"></div>

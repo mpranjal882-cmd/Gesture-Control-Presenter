@@ -509,6 +509,90 @@ body:not(.is-presenting) .debug-panel {
   background: var(--surface-strong);
 }
 
+/* ---- Top notice banner (performance / hand tips) ---- */
+.notice {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 32px));
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 12px 14px 16px;
+  background: rgba(14, 14, 26, 0.86);
+  border-color: rgba(255, 200, 97, 0.45);
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+  z-index: 5;
+  animation: notice-in 0.35s var(--ease-out);
+}
+.notice[hidden] {
+  display: none;
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
+.notice__icon {
+  flex: none;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.notice__content {
+  flex: 1;
+  min-width: 0;
+}
+.notice__title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--warning);
+}
+.notice__body p,
+.notice__body ul {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.notice__body ul {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+.notice__body li {
+  padding-left: 1.6em;
+  text-indent: -1.6em; /* wrapped lines line up with the text, not the emoji */
+}
+.notice__close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.notice__close:hover {
+  background: var(--surface-strong);
+  color: var(--text);
+}
+.notice__close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 /* ---- Settings panel ---- */
 .settings {
   position: absolute;

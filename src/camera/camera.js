@@ -204,6 +204,28 @@ export async function startCamera(video, { deviceId, onEnded } = {}) {
   };
 }
 
+/**
+ * Change the resolution of the running camera without restarting it (used to
+ * speed up slow laptops). Resolves with the size the camera actually gives;
+ * rejects if the camera can't change (the caller then simply keeps going).
+ * @param {HTMLVideoElement} video
+ * @param {number} width
+ * @param {number} height
+ * @returns {Promise<{ width: number, height: number }>}
+ */
+export async function setCameraResolution(video, width, height) {
+  const track = video.srcObject?.getVideoTracks()[0];
+  if (!track?.applyConstraints) throw new Error('camera cannot change resolution');
+  await track.applyConstraints({ width: { ideal: width }, height: { ideal: height } });
+
+  // The <video> element updates its size a moment later: wait for that.
+  const deadline = performance.now() + 1500;
+  while (performance.now() < deadline && video.videoWidth > width + 1) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return { width: video.videoWidth, height: video.videoHeight };
+}
+
 /** Stop the webcam completely (the camera light turns off). */
 export function stopCamera(video) {
   const stream = video.srcObject;

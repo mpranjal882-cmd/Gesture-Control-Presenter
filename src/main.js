@@ -10,7 +10,7 @@ import './styles/start-screen.css';
 import './styles/presenter.css';
 import './styles/hud.css';
 
-import { listCameras, saveCameraId, startCamera, stopCamera } from './camera/camera.js';
+import { listCameras, saveCameraId, setCameraResolution, startCamera, stopCamera } from './camera/camera.js';
 import { ACTIONS, registerAction, runAction } from './core/actions.js';
 import { CONFIG } from './core/config.js';
 import { bus } from './core/eventBus.js';
@@ -18,6 +18,7 @@ import { getState, setState } from './core/state.js';
 import { initKeyboard } from './input/keyboard.js';
 import { loadHandTracker } from './tracking/handTracker.js';
 import { createTrackingLoop } from './tracking/trackingLoop.js';
+import { createPerformanceGuard } from './tracking/performanceGuard.js';
 import { createGestureEngine } from './gestures/gestureEngine.js';
 import { createCameraPreview } from './ui/cameraPreview.js';
 import { createDebugPanel } from './ui/debugPanel.js';
@@ -37,6 +38,9 @@ import { createToast } from './ui/toast.js';
 import { initSettings } from './core/settings.js';
 import { createSettingsPanel } from './ui/settingsPanel.js';
 import { createTutorial } from './ui/tutorial.js';
+import { createNotice } from './ui/notice.js';
+import { createHandTips } from './ui/handTips.js';
+import { registerOffline } from './offline/registerOffline.js';
 
 // ---- Create modules ------------------------------------------------------
 const settings = initSettings(); // first: applies saved preferences to CONFIG
@@ -67,6 +71,9 @@ const toast = createToast();
 createHoldRing(gestures, zoom.isZoomed);
 const tutorial = createTutorial({ engine: gestures, showToast: toast.show });
 const settingsPanel = createSettingsPanel({ onReplayTutorial: () => tutorial.start() });
+const notice = createNotice();
+createHandTips({ notice });
+const perfGuard = createPerformanceGuard({ onLowFps: lowerCameraResolution, onStillSlow: warnStillSlow });
 
 // Apply settings that live outside CONFIG (now, and whenever they change).
 function applySettings(s) {
@@ -76,8 +83,10 @@ function applySettings(s) {
 applySettings(settings);
 bus.on('settings:change', applySettings);
 
+registerOffline(); // production only: keeps a copy of the app for offline use
+
 // Development only: lets you poke the engine from the browser console.
-if (import.meta.env.DEV) window.__airslide = { gestures, getState, setState };
+if (import.meta.env.DEV) window.__airslide = { gestures, getState, setState, perfGuard, notice };
 
 let currentSource = null;
 
@@ -97,6 +106,36 @@ function handleFrame({ hands, timestamp, fps }) {
   }
   preview.drawHands(hands);
   gestures.update(hands, timestamp);
+  perfGuard.update(fps, timestamp);
+}
+
+/**
+ * Tracking is too slow: run the camera at a smaller size (called by the
+ * performance guard). Landmarks are 0–1 values, so nothing else changes.
+ */
+async function lowerCameraResolution({ width, height }) {
+  const session = trackingSession;
+  const size = await setCameraResolution(preview.video, width, height);
+  if (session !== trackingSession) return;
+  preview.setVideoSize(size.width, size.height);
+  gestures.setAspect(size.width / size.height);
+  console.info(`[main] low FPS: camera lowered to ${size.width}×${size.height}`);
+  notice.show({
+    id: 'performance',
+    icon: '⚡',
+    title: 'Camera quality lowered',
+    text: `Tracking was running slowly, so the camera now uses ${size.width}×${size.height} to keep gestures smooth.`,
+  });
+}
+
+/** Even the smallest camera size is too slow: tell the presenter what helps. */
+function warnStillSlow() {
+  notice.show({
+    id: 'performance',
+    icon: '🐢',
+    title: 'Tracking is still slow',
+    text: 'Close other heavy apps or browser tabs and plug in the charger (laptops slow down on battery saver).',
+  });
 }
 
 /**
@@ -143,6 +182,7 @@ async function startTracking(deviceId) {
     if (session !== trackingSession) return stopCamera(preview.video);
 
     preview.hideMessage();
+    perfGuard.reset(); // fresh start at full resolution
     setState({ cameraStatus: 'ready' });
     console.info(`[main] hand tracking ready (${tracker.delegate}), camera ${size.width}×${size.height}`);
     trackingLoop = createTrackingLoop({ video: preview.video, tracker, onFrame: handleFrame });
@@ -163,6 +203,7 @@ function stopTracking() {
   gestures.reset();
   stopCamera(preview.video);
   preview.clear();
+  notice.hide('performance');
   setState({ cameraStatus: 'off', handDetected: false, fps: 0 });
 }
 

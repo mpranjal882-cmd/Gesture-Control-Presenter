@@ -109,6 +109,30 @@ export const CONFIG = {
     fpsRefreshMs: 500,
   },
 
+  /** Automatic quality drop when tracking is too slow. */
+  performance: {
+    lowFps: 20, // below this the tracking feels laggy…
+    lowForMs: 3000, // …and if it stays this long, lower the camera resolution
+    warmupMs: 3000, // ignore the first seconds after starting / changing (model warm-up)
+    // Each step is tried in order; the first one is CONFIG.camera's size.
+    resolutions: [
+      { width: 640, height: 480 },
+      { width: 480, height: 360 },
+      { width: 320, height: 240 },
+    ],
+  },
+
+  /** Lighting / position tips when no hand is seen while presenting. */
+  handTips: {
+    afterMs: 10000, // no hand for this long → show the tips
+    repeatAfterMs: 120000, // don't nag: at most once every 2 minutes
+  },
+
+  /** Small banner at the top for notices and tips. */
+  notice: {
+    visibleMs: 6000,
+  },
+
   /** Camera → slide mapping. */
   overlay: {
     // Only the central 80% of the camera picture maps onto the slide, so the
