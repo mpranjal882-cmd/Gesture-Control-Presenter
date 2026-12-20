@@ -59,6 +59,130 @@
   display: none;
 }
 
+/* ---- Centre toast ---- */
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 16px 30px;
+  border-radius: 999px;
+  font-size: 26px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(14, 14, 26, 0.78);
+  border: 1px solid var(--border-accent);
+  box-shadow:
+    0 12px 50px rgba(0, 0, 0, 0.5),
+    0 0 40px rgba(var(--accent-rgb), 0.35);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  opacity: 0;
+  z-index: 3;
+}
+
+/* ---- Hold ring ---- */
+.hold-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150px;
+  height: 150px;
+  margin: -75px 0 0 -75px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(14, 14, 26, 0.6);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 0.2s,
+    transform 0.25s var(--ease-out);
+  z-index: 2;
+}
+.hold-ring.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+.hold-ring.is-complete {
+  transform: scale(1.12);
+  box-shadow: 0 0 60px rgba(var(--accent-rgb), 0.8);
+}
+.hold-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg); /* start filling from the top */
+}
+.hold-ring circle {
+  fill: none;
+  stroke-width: 7;
+}
+.hold-ring__track {
+  stroke: rgba(255, 255, 255, 0.12);
+}
+.hold-ring__arc {
+  stroke: var(--accent-light);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+.hold-ring.is-complete .hold-ring__arc {
+  stroke: var(--success);
+}
+.hold-ring__icon {
+  font-size: 44px;
+  line-height: 1;
+}
+.hold-ring__label {
+  position: absolute;
+  top: calc(100% + 10px);
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-shadow: 0 1px 8px #000;
+}
+
+/* ---- Paused badge ---- */
+.paused-badge {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 34px;
+  border-radius: var(--radius-lg);
+  background: rgba(40, 10, 22, 0.8);
+  border: 1px solid rgba(255, 90, 122, 0.55);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  animation: paused-pulse 2s ease-in-out infinite;
+  z-index: 1;
+}
+.paused-badge__title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.paused-badge__hint {
+  font-size: 13px;
+  color: #ffc2cf;
+}
+@keyframes paused-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgba(255, 90, 122, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 44px rgba(255, 90, 122, 0.55);
+  }
+}
+
 /* FPS pill: no status dot, fixed-width digits; amber when too slow. */
 .pill--plain {
   font-variant-numeric: tabular-nums;

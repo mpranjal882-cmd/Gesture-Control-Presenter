@@ -104,6 +104,17 @@ export const CONFIG = {
     fpsRefreshMs: 500,
   },
 
+  /** Centre toast shown after every action. */
+  toast: {
+    visibleMs: 650, // fully visible time
+    fadeMs: 600, // fade-out time
+  },
+
+  /** Ring that fills while holding an open palm / fist. */
+  holdRing: {
+    showAfter: 0.15, // don't flash the ring for very short holds (0–1)
+  },
+
   /** Built-in demo slides are drawn at this logical size (16:9). */
   demo: {
     width: 1920,

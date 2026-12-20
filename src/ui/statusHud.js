@@ -5,6 +5,7 @@
  *  - gesture control ON / OFF
  *  - "Hand detected" / "No hand"
  *  - tracking FPS
+ *  - a big "⏸ Paused" badge while gesture control is off
  * It only reacts to state changes, so it never touches the DOM every frame.
  */
 import { getState, watchState } from '../core/state.js';
@@ -20,10 +21,13 @@ export function createStatusHud() {
     counter.textContent = state.slideCount > 0 ? `${state.slideIndex + 1} / ${state.slideCount}` : '';
   }
 
-  /** Refresh the gesture-control ON/OFF pill. */
+  const pausedBadge = document.getElementById('paused-badge');
+
+  /** Refresh the gesture-control ON/OFF pill and the big "Paused" badge. */
   function renderGestures(state) {
     gestures.textContent = state.paused ? 'Gestures OFF' : 'Gestures ON';
     gestures.classList.toggle('is-off', state.paused);
+    pausedBadge.hidden = !state.paused;
   }
 
   /** Refresh hand + FPS pills (hidden until the camera is ready). */

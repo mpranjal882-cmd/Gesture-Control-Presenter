@@ -29,6 +29,8 @@ import { exitFullscreen, isFullscreen, msSinceFullscreenExit, toggleFullscreen }
 import { createPresenterView } from './ui/presenterView.js';
 import { initStartScreen } from './ui/startScreen.js';
 import { createStatusHud } from './ui/statusHud.js';
+import { createHoldRing } from './ui/holdRing.js';
+import { createToast } from './ui/toast.js';
 
 // ---- Create modules ------------------------------------------------------
 const presenter = createPresenterView();
@@ -43,6 +45,11 @@ const preview = createCameraPreview({ onRetry: startTracking });
 const gestures = createGestureEngine({ isPaused: () => getState().paused });
 createStatusHud();
 createDebugPanel(gestures);
+createToast();
+createHoldRing(gestures);
+
+// Development only: lets you poke the engine from the browser console.
+if (import.meta.env.DEV) window.__airslide = { gestures, getState };
 
 let currentSource = null;
 

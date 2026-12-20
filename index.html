@@ -82,6 +82,25 @@
         <div class="hud__bottom">
           <span id="slide-counter" class="counter" aria-live="polite"></span>
         </div>
+
+        <!-- Big badge while gesture control is paused -->
+        <div id="paused-badge" class="paused-badge" role="status" hidden>
+          <span class="paused-badge__title">⏸ Paused</span>
+          <span class="paused-badge__hint">Hold a fist or press P to resume</span>
+        </div>
+
+        <!-- Fills while holding an open palm / fist -->
+        <div id="hold-ring" class="hold-ring" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <circle class="hold-ring__track" cx="60" cy="60" r="52" />
+            <circle class="hold-ring__arc" cx="60" cy="60" r="52" />
+          </svg>
+          <span class="hold-ring__icon"></span>
+          <span class="hold-ring__label"></span>
+        </div>
+
+        <!-- Centre toast after every action -->
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
       </div>
     </section>
 
