@@ -10,10 +10,15 @@ import './styles/start-screen.css';
 import './styles/presenter.css';
 import './styles/hud.css';
 
+import { startCamera, stopCamera } from './camera/camera.js';
 import { ACTIONS, registerAction } from './core/actions.js';
+import { CONFIG } from './core/config.js';
 import { bus } from './core/eventBus.js';
 import { getState, setState } from './core/state.js';
 import { initKeyboard } from './input/keyboard.js';
+import { loadHandTracker } from './tracking/handTracker.js';
+import { createTrackingLoop } from './tracking/trackingLoop.js';
+import { createCameraPreview } from './ui/cameraPreview.js';
 import { createDemoSource } from './slides/demoSlides.js';
 import { loadPdf } from './slides/pdfLoader.js';
 import { createSlideNavigator } from './slides/slideNavigator.js';
@@ -32,9 +37,85 @@ const renderer = createSlideRenderer({
 });
 const slideNav = createSlideNavigator();
 const startScreen = initStartScreen({ onPdf: openPdf, onDemo: openDemo });
+const preview = createCameraPreview({ onRetry: startTracking });
 createStatusHud();
 
 let currentSource = null;
+
+// ---- Camera + hand tracking ---------------------------------------------
+let trackingLoop = null;
+let trackingSession = 0; // increases on every start/stop, cancels stale starts
+let lastFpsUpdate = 0;
+
+/** Called for every new camera frame with the hands that were found. */
+function handleFrame({ hands, timestamp, fps }) {
+  setState({ handDetected: hands.length > 0 });
+  if (timestamp - lastFpsUpdate > CONFIG.hud.fpsRefreshMs) {
+    lastFpsUpdate = timestamp;
+    setState({ fps: Math.round(fps) });
+  }
+  preview.drawHands(hands);
+  bus.emit('hands', { hands, timestamp });
+}
+
+/**
+ * Start the webcam, load the hand model (both in parallel) and begin the
+ * tracking loop. Any failure shows a friendly message with a Retry button;
+ * the keyboard keeps working either way.
+ */
+async function startTracking() {
+  stopTracking();
+  const session = trackingSession;
+  preview.show();
+  preview.showMessage('Starting camera…');
+  setState({ cameraStatus: 'starting' });
+
+  const trackerPromise = loadHandTracker();
+  trackerPromise.catch(() => {}); // handled below; avoid "unhandled" warnings
+
+  try {
+    const size = await startCamera(preview.video, () => {
+      if (session !== trackingSession) return;
+      stopTracking();
+      preview.showMessage('The camera was disconnected. Plug it back in, then press Retry.', { isError: true, showRetry: true });
+      setState({ cameraStatus: 'error' });
+    });
+    if (session !== trackingSession) return stopCamera(preview.video);
+    preview.setVideoSize(size.width, size.height);
+
+    preview.showMessage('Loading hand tracking model…');
+    setState({ cameraStatus: 'loading-model' });
+    let tracker;
+    try {
+      tracker = await trackerPromise;
+    } catch (err) {
+      console.error('[main] hand model failed to load:', err);
+      throw new Error('The hand tracking model could not load. Refresh the page and try again.');
+    }
+    if (session !== trackingSession) return stopCamera(preview.video);
+
+    preview.hideMessage();
+    setState({ cameraStatus: 'ready' });
+    console.info(`[main] hand tracking ready (${tracker.delegate}), camera ${size.width}×${size.height}`);
+    trackingLoop = createTrackingLoop({ video: preview.video, tracker, onFrame: handleFrame });
+    trackingLoop.start();
+  } catch (err) {
+    if (session !== trackingSession) return;
+    stopCamera(preview.video);
+    preview.showMessage(err.message, { isError: true, showRetry: true });
+    setState({ cameraStatus: 'error' });
+  }
+}
+
+/** Stop tracking and turn the camera off. */
+function stopTracking() {
+  trackingSession += 1;
+  trackingLoop?.stop();
+  trackingLoop = null;
+  stopCamera(preview.video);
+  preview.clear();
+  setState({ cameraStatus: 'off', handDetected: false, fps: 0 });
+}
 
 // ---- Opening and closing a presentation ---------------------------------
 
@@ -47,10 +128,13 @@ function startPresentation(source) {
   presenter.show(); // must be visible first so the stage has a real size
   setState({ screen: 'presenter' });
   slideNav.reset(source.count);
+  startTracking();
 }
 
 /** Close the presentation and go back to the start screen. */
 function stopPresentation() {
+  stopTracking();
+  preview.hide();
   exitFullscreen();
   renderer.reset();
   currentSource?.destroy();
@@ -96,6 +180,12 @@ registerAction(ACTIONS.TOGGLE_PAUSE, () => {
 });
 
 registerAction(ACTIONS.TOGGLE_FULLSCREEN, () => toggleFullscreen());
+
+registerAction(ACTIONS.TOGGLE_PREVIEW, () => {
+  const previewVisible = !getState().previewVisible;
+  setState({ previewVisible });
+  return previewVisible ? 'shown' : 'hidden';
+});
 
 // Esc: leave fullscreen first; a second Esc closes the presentation.
 // The toolbar's close button passes { force: true } to close directly.

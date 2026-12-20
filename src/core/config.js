@@ -25,6 +25,34 @@ export const CONFIG = {
     resizeDebounceMs: 150, // wait for resizing to settle before re-rendering
   },
 
+  /** Webcam request. Low resolution = fast tracking; 640×480 is plenty. */
+  camera: {
+    width: 640,
+    height: 480,
+    frameRate: 30,
+    facingMode: 'user', // front camera
+  },
+
+  /** MediaPipe HandLandmarker settings. */
+  tracking: {
+    numHands: 2,
+    delegate: 'GPU', // falls back to 'CPU' automatically if GPU fails
+    minHandDetectionConfidence: 0.6,
+    minHandPresenceConfidence: 0.6,
+    minTrackingConfidence: 0.5,
+  },
+
+  /** Small mirrored webcam box in the bottom-right corner. */
+  preview: {
+    widthPx: 240, // on-screen width; height follows the camera aspect ratio
+    marginPx: 16, // distance from the window edges
+  },
+
+  /** How often the HUD refreshes numbers like FPS (ms). */
+  hud: {
+    fpsRefreshMs: 500,
+  },
+
   /** Built-in demo slides are drawn at this logical size (16:9). */
   demo: {
     width: 1920,

@@ -11,6 +11,10 @@ const state = {
   slideIndex: 0,
   slideCount: 0,
   paused: false, // true = gesture control is OFF (keyboard still works)
+  cameraStatus: 'off', // 'off' | 'starting' | 'loading-model' | 'ready' | 'error'
+  handDetected: false,
+  fps: 0, // hand-tracking frames processed per second
+  previewVisible: true,
 };
 
 /** Return the current state object (treat it as read-only). */

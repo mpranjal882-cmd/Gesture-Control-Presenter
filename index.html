@@ -66,6 +66,8 @@
           </div>
           <div class="hud__status">
             <span id="hud-gestures" class="pill">Gestures ON</span>
+            <span id="hud-hand" class="pill" hidden>No hand</span>
+            <span id="hud-fps" class="pill pill--plain" hidden>0 FPS</span>
           </div>
           <div class="hud__buttons">
             <button id="btn-fullscreen" class="icon-btn" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen" aria-pressed="false">
@@ -82,6 +84,18 @@
         </div>
       </div>
     </section>
+
+    <!-- ============ CAMERA PREVIEW (outside #presenter so it stays visible in fullscreen) ============ -->
+    <aside id="camera-preview" class="camera-preview" hidden aria-label="Camera preview (drag to move, H to hide)">
+      <div class="camera-preview__mirror">
+        <video id="camera-video" class="camera-preview__video" autoplay muted playsinline></video>
+        <canvas id="camera-skeleton" class="camera-preview__skeleton"></canvas>
+      </div>
+      <div id="camera-message" class="camera-preview__message" role="status" aria-live="polite" hidden>
+        <p id="camera-message-text"></p>
+        <button id="camera-retry" class="btn btn--small" type="button" hidden>Retry</button>
+      </div>
+    </aside>
 
     <script type="module" src="/src/main.js"></script>
   </body>

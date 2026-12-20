@@ -59,6 +59,134 @@
   display: none;
 }
 
+/* FPS pill: no status dot, fixed-width digits; amber when too slow. */
+.pill--plain {
+  font-variant-numeric: tabular-nums;
+  border-color: var(--border);
+}
+.pill--plain::before {
+  display: none;
+}
+.pill.is-warn {
+  color: var(--warning);
+  border-color: rgba(255, 200, 97, 0.5);
+}
+
+/* ---- Camera preview (bottom-right, draggable) ---- */
+.camera-preview {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--border-accent);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.6),
+    0 0 24px rgba(var(--accent-rgb), 0.25);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition:
+    opacity 0.25s,
+    transform 0.25s var(--ease-out);
+}
+body:not(.is-presenting) .camera-preview {
+  display: none;
+}
+.camera-preview.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+/* Hidden with opacity (not display:none) so the video keeps feeding tracking. */
+.camera-preview.is-hidden {
+  opacity: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+}
+.camera-preview.is-paused .camera-preview__mirror {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+/* An error message needs more room than the tiny preview. */
+.camera-preview.has-error {
+  display: flex;
+  width: 300px !important;
+  height: auto !important;
+  min-height: 140px;
+}
+.camera-preview.has-error .camera-preview__message {
+  flex: 1;
+}
+
+/* Video and skeleton are flipped together so it feels like a mirror. */
+.camera-preview__mirror {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(-1);
+  transition: opacity 0.25s;
+}
+.camera-preview__video,
+.camera-preview__skeleton {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.camera-preview__video {
+  object-fit: cover;
+}
+
+.camera-preview__message {
+  position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  background: rgba(7, 7, 13, 0.82);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+.camera-preview__message p {
+  margin: 0;
+}
+.camera-preview__message.is-error p {
+  color: #ffd2dc;
+}
+.camera-preview__message:not(.is-error) p::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-light);
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btn--small {
+  padding: 6px 18px;
+  font-size: 13px;
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+
 /* In fullscreen the HUD floats over the slide, so keep it subtle. */
 .presenter.is-fullscreen .hud__brand {
   opacity: 0;
