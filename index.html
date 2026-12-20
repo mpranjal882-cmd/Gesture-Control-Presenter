@@ -14,35 +14,121 @@
   <body>
     <!-- ============ START SCREEN ============ -->
     <main id="start-screen" class="start">
-      <header class="start__brand">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span class="brand-name">AirSlide</span>
-        <span class="brand-by">by Solvix Lab</span>
+      <header class="start__nav">
+        <div class="start__brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-name">AirSlide</span>
+          <span class="brand-by">by Solvix Lab</span>
+        </div>
+        <span class="start__badge">🔒 100% private · works offline</span>
       </header>
 
-      <section class="start__hero">
-        <h1 class="start__title">AirSlide</h1>
-        <p class="start__tagline">Present without touching anything</p>
+      <!-- Hero: title + actions on the left, animated hand on the right -->
+      <section class="hero">
+        <div class="hero__text">
+          <span class="eyebrow">AI gesture presentation controller</span>
+          <h1 class="start__title">AirSlide</h1>
+          <p class="start__tagline">Present without touching anything</p>
+          <p class="hero__sub">
+            Open a PDF and run your talk with your hands — swipe, point, draw and zoom. Hand tracking runs entirely in your browser.
+          </p>
+
+          <div class="start__actions">
+            <label id="drop-zone" class="drop-zone glass" tabindex="0">
+              <input id="file-input" type="file" accept="application/pdf,.pdf" hidden />
+              <svg class="drop-zone__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                <path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" />
+              </svg>
+              <span class="drop-zone__title">Drop your PDF here</span>
+              <span class="drop-zone__hint">or click to choose a file · stays on your device</span>
+            </label>
+
+            <div class="start__or" aria-hidden="true"><span>or</span></div>
+
+            <button id="demo-button" class="btn btn--primary" type="button">
+              <span aria-hidden="true">✨</span> Use Demo Slides
+            </button>
+
+            <p id="start-status" class="start__status" role="status" aria-live="polite"></p>
+            <p id="mobile-note" class="mobile-note" hidden>
+              💻 AirSlide is made for a laptop with a webcam. On a phone the camera faces the wrong way and gestures are hard to use.
+            </p>
+          </div>
+        </div>
+
+        <!-- Animated hand: waving hand in a glowing orb with orbiting rings -->
+        <div class="hero__visual" aria-hidden="true">
+          <div class="orb">
+            <span class="orb__ring orb__ring--outer"></span>
+            <span class="orb__ring orb__ring--inner"></span>
+            <span class="orb__dot orb__dot--a"></span>
+            <span class="orb__dot orb__dot--b"></span>
+            <span class="orb__hand">✋</span>
+          </div>
+        </div>
       </section>
 
-      <section class="start__actions">
-        <label id="drop-zone" class="drop-zone glass" tabindex="0">
-          <input id="file-input" type="file" accept="application/pdf,.pdf" hidden />
-          <svg class="drop-zone__icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-            <path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" />
-          </svg>
-          <span class="drop-zone__title">Drop your PDF here</span>
-          <span class="drop-zone__hint">or click to choose a file · stays on your device</span>
-        </label>
+      <!-- Why AirSlide -->
+      <section class="features">
+        <article class="feature glass">
+          <span class="feature__icon">🧠</span>
+          <h2>AI in your browser</h2>
+          <p>Google MediaPipe tracks 21 points on each hand, 30 times a second, right on your laptop.</p>
+        </article>
+        <article class="feature glass">
+          <span class="feature__icon">✈️</span>
+          <h2>Works offline</h2>
+          <p>The AI model and every file are bundled in the app. No internet needed once it has loaded.</p>
+        </article>
+        <article class="feature glass">
+          <span class="feature__icon">🔒</span>
+          <h2>Nothing leaves your laptop</h2>
+          <p>No server, no uploads, no recording. Your video and slides never leave your device.</p>
+        </article>
+      </section>
 
-        <div class="start__or" aria-hidden="true"><span>or</span></div>
-
-        <button id="demo-button" class="btn btn--primary" type="button">
-          <span aria-hidden="true">✨</span> Use Demo Slides
-        </button>
-
-        <p id="start-status" class="start__status" role="status" aria-live="polite"></p>
+      <!-- Gesture guide -->
+      <section class="gestures" aria-labelledby="gestures-title">
+        <h2 id="gestures-title" class="section-title">Six gestures. Zero clickers.</h2>
+        <div class="gesture-grid">
+          <article class="gesture-card glass">
+            <span class="gesture-card__icon">👋</span>
+            <h3>Swipe</h3>
+            <p>Fast hand move right or left changes the slide.</p>
+            <kbd>← →</kbd>
+          </article>
+          <article class="gesture-card glass">
+            <span class="gesture-card__icon">☝️</span>
+            <h3>Point</h3>
+            <p>Raise only your index finger for a red laser dot.</p>
+            <kbd>laser</kbd>
+          </article>
+          <article class="gesture-card glass">
+            <span class="gesture-card__icon">🤏</span>
+            <h3>Pinch</h3>
+            <p>Touch thumb and index to draw on the slide.</p>
+            <kbd>1–4 colours</kbd>
+          </article>
+          <article class="gesture-card glass">
+            <span class="gesture-card__icon">🖐️</span>
+            <h3>Open palm · 1 s</h3>
+            <p>Clears your drawings (or resets zoom).</p>
+            <kbd>C</kbd>
+          </article>
+          <article class="gesture-card glass">
+            <span class="gesture-card__icon">✊</span>
+            <h3>Fist · 1 s</h3>
+            <p>Pauses or resumes gesture control.</p>
+            <kbd>P</kbd>
+          </article>
+          <article class="gesture-card glass">
+            <span class="gesture-card__icon">🙌</span>
+            <h3>Two-hand pinch</h3>
+            <p>Spread both pinching hands apart to zoom up to 3×.</p>
+            <kbd>Z reset</kbd>
+          </article>
+        </div>
       </section>
 
       <footer class="start__footer">Built with ❤️ by Solvix Lab</footer>
@@ -77,6 +163,12 @@
             <span id="hud-zoom" class="pill pill--plain" hidden>🔍 1.0×</span>
           </div>
           <div class="hud__buttons">
+            <button id="btn-settings" class="icon-btn" type="button" title="Settings (S)" aria-label="Settings" aria-controls="settings" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+              </svg>
+            </button>
             <button id="btn-fullscreen" class="icon-btn" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen" aria-pressed="false">
               <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
               <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
@@ -109,7 +201,56 @@
 
         <!-- Centre toast after every action -->
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+        <!-- First-time interactive tutorial -->
+        <div id="tutorial" class="tutorial glass" role="dialog" aria-label="Gesture tutorial" aria-live="polite" hidden>
+          <div class="tutorial__dots" aria-hidden="true"></div>
+          <div class="tutorial__body">
+            <span id="tutorial-icon" class="tutorial__icon">✋</span>
+            <div>
+              <p id="tutorial-step" class="tutorial__step">Step 1 of 4</p>
+              <h3 id="tutorial-title" class="tutorial__title">Show your hand</h3>
+              <p id="tutorial-text" class="tutorial__text"></p>
+            </div>
+          </div>
+          <button id="tutorial-skip" class="tutorial__skip" type="button">Skip tutorial</button>
+        </div>
       </div>
+
+      <!-- Settings panel (gear icon / S key) -->
+      <aside id="settings" class="settings glass" role="dialog" aria-labelledby="settings-title" hidden>
+        <header class="settings__header">
+          <h2 id="settings-title">Settings</h2>
+          <button id="settings-close" class="icon-btn" type="button" aria-label="Close settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </header>
+
+        <label class="setting">
+          <span class="setting__row"><span>Swipe sensitivity</span><output id="set-swipe-value"></output></span>
+          <input id="set-swipe" type="range" min="1" max="5" step="1" />
+          <span class="setting__hint">Higher = a shorter hand movement changes the slide.</span>
+        </label>
+
+        <label class="setting">
+          <span class="setting__row"><span>Pinch sensitivity</span><output id="set-pinch-value"></output></span>
+          <input id="set-pinch" type="range" min="1" max="5" step="1" />
+          <span class="setting__hint">Higher = drawing starts before the fingers fully touch.</span>
+        </label>
+
+        <fieldset class="setting">
+          <legend>Laser colour</legend>
+          <div id="set-laser" class="swatches"></div>
+        </fieldset>
+
+        <label class="setting setting--toggle">
+          <span>Show hand skeleton in preview</span>
+          <input id="set-skeleton" type="checkbox" class="switch" />
+        </label>
+
+        <button id="set-tutorial" class="btn settings__tutorial" type="button">↺ Replay tutorial</button>
+        <p class="settings__note">Saved on this device only.</p>
+      </aside>
     </section>
 
     <!-- ============ CAMERA PREVIEW (outside #presenter so it stays visible in fullscreen) ============ -->

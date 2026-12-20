@@ -36,6 +36,14 @@ export function createPresenterView() {
     fullscreenButton.title = active ? 'Exit fullscreen (F)' : 'Fullscreen (F)';
   });
 
+  // Hide the mouse cursor after 2.5 s without movement (cleaner for the audience).
+  let cursorTimer = 0;
+  root.addEventListener('pointermove', () => {
+    root.classList.remove('hide-cursor');
+    clearTimeout(cursorTimer);
+    cursorTimer = setTimeout(() => root.classList.add('hide-cursor'), 2500);
+  });
+
   return {
     elements,
     show() {

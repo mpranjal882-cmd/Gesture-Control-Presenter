@@ -67,6 +67,12 @@ export function initStartScreen({ onPdf, onDemo }) {
     if (!busy) onDemo();
   });
 
+  // Phones and tablets: explain that a laptop webcam works best.
+  const isMobile =
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820);
+  document.getElementById('mobile-note').hidden = !isMobile;
+
   /** Show a red error message under the buttons. */
   function showError(message) {
     status.textContent = message;

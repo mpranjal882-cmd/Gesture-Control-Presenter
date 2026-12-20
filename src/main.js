@@ -34,8 +34,12 @@ import { createDrawingLayer } from './overlay/drawingLayer.js';
 import { createLaserPointer } from './overlay/laserPointer.js';
 import { createHoldRing } from './ui/holdRing.js';
 import { createToast } from './ui/toast.js';
+import { initSettings } from './core/settings.js';
+import { createSettingsPanel } from './ui/settingsPanel.js';
+import { createTutorial } from './ui/tutorial.js';
 
 // ---- Create modules ------------------------------------------------------
+const settings = initSettings(); // first: applies saved preferences to CONFIG
 const presenter = createPresenterView();
 const renderer = createSlideRenderer({
   stage: presenter.elements.stage,
@@ -59,11 +63,21 @@ const drawing = createDrawingLayer({
 });
 createStatusHud();
 createDebugPanel(gestures);
-createToast();
+const toast = createToast();
 createHoldRing(gestures, zoom.isZoomed);
+const tutorial = createTutorial({ engine: gestures, showToast: toast.show });
+const settingsPanel = createSettingsPanel({ onReplayTutorial: () => tutorial.start() });
+
+// Apply settings that live outside CONFIG (now, and whenever they change).
+function applySettings(s) {
+  laser.setColor(s.laserColor);
+  preview.setSkeletonVisible(s.showSkeleton);
+}
+applySettings(settings);
+bus.on('settings:change', applySettings);
 
 // Development only: lets you poke the engine from the browser console.
-if (import.meta.env.DEV) window.__airslide = { gestures, getState };
+if (import.meta.env.DEV) window.__airslide = { gestures, getState, setState };
 
 let currentSource = null;
 
@@ -165,10 +179,13 @@ function startPresentation(source) {
   drawing.reset(); // a new deck starts with no drawings
   slideNav.reset(source.count);
   startTracking();
+  tutorial.startIfFirstTime(); // waits until the camera is ready
 }
 
 /** Close the presentation and go back to the start screen. */
 function stopPresentation() {
+  tutorial.stop();
+  settingsPanel.close();
   stopTracking();
   laser.stop();
   preview.hide();
@@ -232,13 +249,14 @@ registerAction(ACTIONS.TOGGLE_PREVIEW, () => {
   return previewVisible ? 'shown' : 'hidden';
 });
 
-// Esc: leave fullscreen first; a second Esc closes the presentation.
-// The toolbar's close button passes { force: true } to close directly.
+// Esc: close the settings panel, else leave fullscreen; a second Esc
+// closes the presentation. The toolbar's ✕ passes { force: true }.
 registerAction(ACTIONS.EXIT, (payload) => {
   if (payload?.force) {
     stopPresentation();
     return 'closed';
   }
+  if (settingsPanel.close()) return 'settings-closed';
   if (isFullscreen()) {
     exitFullscreen();
     return 'fullscreen-exited';
@@ -262,6 +280,8 @@ registerAction(ACTIONS.SWITCH_CAMERA, () => {
 registerAction(ACTIONS.CLEAR_DRAWINGS, () => drawing.clear());
 registerAction(ACTIONS.RESET_ZOOM, () => zoom.reset());
 registerAction(ACTIONS.SET_PEN_COLOR, (index) => drawing.setColor(index));
+
+registerAction(ACTIONS.TOGGLE_SETTINGS, () => settingsPanel.toggle());
 
 registerAction(ACTIONS.TOGGLE_DEBUG, () => {
   const debug = !getState().debug;

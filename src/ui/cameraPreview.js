@@ -36,6 +36,8 @@ export function createCameraPreview({ onRetry, onSwitch }) {
   let aspect = 4 / 3;
   let position = null; // { left, top } once the user drags the box
   let hadHands = false;
+  let skeletonVisible = true; // Settings → "Show hand skeleton"
+  let drawScale = 1; // canvas pixels per CSS pixel
 
   const switchButton = document.getElementById('camera-switch');
 
@@ -46,11 +48,13 @@ export function createCameraPreview({ onRetry, onSwitch }) {
 
   /** Size the box and the skeleton canvas to match the camera's shape. */
   function applySize() {
-    const width = CONFIG.preview.widthPx;
+    // Smaller on narrow screens so it never covers half the slide.
+    const width = Math.round(Math.min(CONFIG.preview.widthPx, window.innerWidth * 0.32));
     const height = Math.round(width / aspect);
     root.style.width = `${width}px`;
     root.style.height = `${height}px`;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    drawScale = ratio;
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     clampPosition();
@@ -97,7 +101,7 @@ export function createCameraPreview({ onRetry, onSwitch }) {
   };
   root.addEventListener('pointerup', endDrag);
   root.addEventListener('pointercancel', endDrag);
-  window.addEventListener('resize', clampPosition);
+  window.addEventListener('resize', () => applySize());
 
   // ---- Status messages ----------------------------------------------------
 
@@ -127,7 +131,7 @@ export function createCameraPreview({ onRetry, onSwitch }) {
    * box is mirrored with CSS, so we draw un-mirrored here.
    */
   function drawHands(hands) {
-    if (!getState().previewVisible) return;
+    if (!getState().previewVisible || !skeletonVisible) return;
     if (hands.length === 0) {
       if (hadHands) clear(); // only clear once when the hand disappears
       hadHands = false;
@@ -137,7 +141,7 @@ export function createCameraPreview({ onRetry, onSwitch }) {
     clear();
     const w = canvas.width;
     const h = canvas.height;
-    const scale = canvas.width / CONFIG.preview.widthPx;
+    const scale = drawScale;
 
     hands.forEach((hand, handIndex) => {
       const color = HAND_COLORS[handIndex % HAND_COLORS.length];
@@ -183,6 +187,11 @@ export function createCameraPreview({ onRetry, onSwitch }) {
     clear,
     showMessage,
     hideMessage,
+    /** Turn the skeleton overlay on/off (the video stays visible). */
+    setSkeletonVisible(visible) {
+      skeletonVisible = visible;
+      if (!visible) clear();
+    },
     /** Show the switch-camera button only when there is more than one camera. */
     setCameraCount(count) {
       switchButton.hidden = count < 2;

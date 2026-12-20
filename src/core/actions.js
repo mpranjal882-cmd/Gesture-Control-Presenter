@@ -23,6 +23,7 @@ export const ACTIONS = Object.freeze({
   RESET_ZOOM: 'resetZoom',
   SET_PEN_COLOR: 'setPenColor',
   SWITCH_CAMERA: 'switchCamera',
+  TOGGLE_SETTINGS: 'toggleSettings',
 });
 
 const handlers = new Map();
