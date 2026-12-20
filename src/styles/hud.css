@@ -179,6 +179,51 @@ body:not(.is-presenting) .camera-preview {
   }
 }
 
+/* ---- Debug panel (D key) ---- */
+.debug-panel {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 40;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: rgba(7, 7, 13, 0.88);
+  border: 1px solid var(--border-accent);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  font: 12px/1.7 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color: var(--text);
+  pointer-events: none;
+}
+body:not(.is-presenting) .debug-panel {
+  display: none;
+}
+.debug-panel b {
+  color: var(--text-dim);
+  font-weight: 600;
+  margin-right: 4px;
+}
+.debug-panel__title {
+  margin-bottom: 4px;
+  font-weight: 700;
+  color: var(--accent-light);
+}
+.debug-panel__title span,
+.debug-panel__hint {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+.debug-panel .is-on {
+  color: var(--success);
+}
+.debug-panel .is-off {
+  color: var(--danger);
+}
+.debug-panel .is-mid {
+  color: var(--warning);
+}
+
 .btn--small {
   padding: 6px 18px;
   font-size: 13px;

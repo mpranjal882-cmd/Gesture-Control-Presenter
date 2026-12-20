@@ -11,14 +11,16 @@ import './styles/presenter.css';
 import './styles/hud.css';
 
 import { startCamera, stopCamera } from './camera/camera.js';
-import { ACTIONS, registerAction } from './core/actions.js';
+import { ACTIONS, registerAction, runAction } from './core/actions.js';
 import { CONFIG } from './core/config.js';
 import { bus } from './core/eventBus.js';
 import { getState, setState } from './core/state.js';
 import { initKeyboard } from './input/keyboard.js';
 import { loadHandTracker } from './tracking/handTracker.js';
 import { createTrackingLoop } from './tracking/trackingLoop.js';
+import { createGestureEngine } from './gestures/gestureEngine.js';
 import { createCameraPreview } from './ui/cameraPreview.js';
+import { createDebugPanel } from './ui/debugPanel.js';
 import { createDemoSource } from './slides/demoSlides.js';
 import { loadPdf } from './slides/pdfLoader.js';
 import { createSlideNavigator } from './slides/slideNavigator.js';
@@ -38,7 +40,9 @@ const renderer = createSlideRenderer({
 const slideNav = createSlideNavigator();
 const startScreen = initStartScreen({ onPdf: openPdf, onDemo: openDemo });
 const preview = createCameraPreview({ onRetry: startTracking });
+const gestures = createGestureEngine({ isPaused: () => getState().paused });
 createStatusHud();
+createDebugPanel(gestures);
 
 let currentSource = null;
 
@@ -55,7 +59,7 @@ function handleFrame({ hands, timestamp, fps }) {
     setState({ fps: Math.round(fps) });
   }
   preview.drawHands(hands);
-  bus.emit('hands', { hands, timestamp });
+  gestures.update(hands, timestamp);
 }
 
 /**
@@ -82,6 +86,7 @@ async function startTracking() {
     });
     if (session !== trackingSession) return stopCamera(preview.video);
     preview.setVideoSize(size.width, size.height);
+    gestures.setAspect(size.width / size.height);
 
     preview.showMessage('Loading hand tracking model…');
     setState({ cameraStatus: 'loading-model' });
@@ -112,6 +117,7 @@ function stopTracking() {
   trackingSession += 1;
   trackingLoop?.stop();
   trackingLoop = null;
+  gestures.reset();
   stopCamera(preview.video);
   preview.clear();
   setState({ cameraStatus: 'off', handDetected: false, fps: 0 });
@@ -204,5 +210,18 @@ registerAction(ACTIONS.EXIT, (payload) => {
   return 'closed';
 });
 
+registerAction(ACTIONS.TOGGLE_DEBUG, () => {
+  const debug = !getState().debug;
+  setState({ debug });
+  return debug ? 'on' : 'off';
+});
+
 // Shortcuts only work while presenting (not on the start screen).
 initKeyboard({ isEnabled: () => getState().screen === 'presenter' });
+
+// ---- Gestures → actions (same path as the keyboard) ---------------------
+const fromGesture = { source: 'gesture' };
+gestures.on('SWIPE_RIGHT', () => runAction(ACTIONS.NEXT_SLIDE, fromGesture));
+gestures.on('SWIPE_LEFT', () => runAction(ACTIONS.PREV_SLIDE, fromGesture));
+gestures.on('PALM_HOLD', () => runAction(ACTIONS.CLEAR_DRAWINGS, fromGesture));
+gestures.on('FIST_HOLD', () => runAction(ACTIONS.TOGGLE_PAUSE, fromGesture));

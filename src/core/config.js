@@ -5,7 +5,8 @@
  */
 
 // Respects Vite's `base` option so the app also works from a sub-folder.
-const BASE = import.meta.env.BASE_URL;
+// (Falls back to "/" when the file is loaded outside Vite, e.g. in tests.)
+const BASE = import.meta.env?.BASE_URL ?? '/';
 
 export const CONFIG = {
   /** Local file locations — nothing is ever loaded from a CDN. */
@@ -46,6 +47,56 @@ export const CONFIG = {
   preview: {
     widthPx: 240, // on-screen width; height follows the camera aspect ratio
     marginPx: 16, // distance from the window edges
+  },
+
+  /**
+   * Gesture recognition. Distances marked "× hand size" are divided by the
+   * palm length (wrist → middle-finger knuckle), so they work the same
+   * whether the hand is near or far from the camera.
+   */
+  gestures: {
+    stableFrames: 3, // a pose must be seen this many frames in a row
+    depthWeight: 1, // how much MediaPipe's z (depth) counts in distances (0 = 2D only)
+    maxHandJumpPerFrame: 0.2, // wrist jump (× frame) that means "a different hand"
+    primaryHandKeepRatio: 0.85, // keep following the same hand unless another is clearly bigger
+
+    // Finger extension = (wrist→tip − wrist→middle knuckle) × hand size.
+    // ≈ +0.45 when straight, ≈ −0.3 when fully curled.
+    finger: {
+      extendedMin: 0.2, // above this = extended
+      curledMax: 0.0, // below this = curled
+    },
+    thumb: {
+      openMin: 0.5, // thumb tip ↔ index knuckle distance × hand size
+    },
+    point: {
+      othersMax: 0.12, // middle/ring/pinky must stay below this extension
+    },
+    pinch: {
+      onDistance: 0.25, // thumb tip ↔ index tip × hand size: pinch starts below this
+      offDistance: 0.38, // …and ends above this (gap = hysteresis, no flicker)
+      minIndexExtension: -0.25, // stops a closed fist from counting as a pinch
+    },
+    swipe: {
+      windowMs: 300, // look at wrist movement over this time
+      minDistance: 0.25, // horizontal move needed (× frame width)
+      maxVertical: 0.15, // allowed vertical drift (× frame height)
+      maxVerticalRatio: 0.6, // …and vertical must be smaller than 0.6 × horizontal
+      cooldownMs: 800, // one swipe = one slide
+      oppositeCooldownMs: 1200, // longer pause before the reverse direction (the hand's return move)
+      ignoreWhile: ['PINCH', 'POINT'], // no swipes while drawing or using the laser
+    },
+    hold: {
+      durationMs: 1000, // open palm / fist must be held this long
+      maxMovement: 0.4, // wrist may drift this much (× hand size) before the timer restarts
+    },
+    // One-Euro filter for fingertip positions (coordinates are 0–1).
+    // Lower minCutoff = steadier when still; higher beta = less lag when moving fast.
+    smoothing: {
+      minCutoff: 1.2,
+      beta: 8,
+      dCutoff: 1.0,
+    },
   },
 
   /** How often the HUD refreshes numbers like FPS (ms). */

@@ -15,6 +15,7 @@ const state = {
   handDetected: false,
   fps: 0, // hand-tracking frames processed per second
   previewVisible: true,
+  debug: false, // D key: show raw gesture values on screen
 };
 
 /** Return the current state object (treat it as read-only). */
