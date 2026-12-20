@@ -8,11 +8,16 @@ import { CONFIG } from '../core/config.js';
 
 const LABELS = {
   PALM: { icon: '🖐️', text: 'Hold to clear' },
+  PALM_ZOOMED: { icon: '🖐️', text: 'Hold to reset zoom' },
   FIST: { icon: '✊', text: 'Hold to pause / resume' },
 };
 
-/** @param {{ on: Function }} engine  the gesture engine */
-export function createHoldRing(engine) {
+/**
+ * @param {{ on: Function }} engine  the gesture engine
+ * @param {() => boolean} [isZoomed] true while the slide is zoomed in
+ *        (the open-palm hold then resets zoom instead of clearing)
+ */
+export function createHoldRing(engine, isZoomed = () => false) {
   const root = document.getElementById('hold-ring');
   const arc = root.querySelector('.hold-ring__arc');
   const icon = root.querySelector('.hold-ring__icon');
@@ -41,8 +46,9 @@ export function createHoldRing(engine) {
     clearTimeout(hideTimer);
     if (gesture !== name) {
       gesture = name;
-      icon.textContent = LABELS[name].icon;
-      label.textContent = LABELS[name].text;
+      const info = LABELS[name === 'PALM' && isZoomed() ? 'PALM_ZOOMED' : name];
+      icon.textContent = info.icon;
+      label.textContent = info.text;
       root.classList.remove('is-complete');
       root.classList.add('is-visible');
     }

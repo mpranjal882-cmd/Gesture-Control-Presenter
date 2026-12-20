@@ -16,6 +16,7 @@ const state = {
   fps: 0, // hand-tracking frames processed per second
   previewVisible: true,
   debug: false, // D key: show raw gesture values on screen
+  zoom: 1, // current slide zoom (1–3), rounded to one decimal
 };
 
 /** Return the current state object (treat it as read-only). */

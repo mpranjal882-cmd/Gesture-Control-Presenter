@@ -53,9 +53,13 @@
       <div id="stage" class="stage">
         <!-- Sized by slideRenderer.js to the slide's exact on-screen size. -->
         <div id="slide-viewport" class="slide-viewport">
-          <canvas id="slide-canvas-a" class="layer layer--slide"></canvas>
-          <canvas id="slide-canvas-b" class="layer layer--slide"></canvas>
-          <canvas id="draw-canvas" class="layer layer--draw"></canvas>
+          <!-- Zoomed together: the slide and its drawings -->
+          <div id="slide-content" class="slide-content">
+            <canvas id="slide-canvas-a" class="layer layer--slide"></canvas>
+            <canvas id="slide-canvas-b" class="layer layer--slide"></canvas>
+            <canvas id="draw-canvas" class="layer layer--draw"></canvas>
+          </div>
+          <!-- Not zoomed: the laser always follows the finger -->
           <canvas id="laser-canvas" class="layer layer--laser"></canvas>
         </div>
       </div>
@@ -70,10 +74,12 @@
             <span id="hud-gestures" class="pill">Gestures ON</span>
             <span id="hud-hand" class="pill" hidden>No hand</span>
             <span id="hud-fps" class="pill pill--plain" hidden>0 FPS</span>
+            <span id="hud-zoom" class="pill pill--plain" hidden>🔍 1.0×</span>
           </div>
           <div class="hud__buttons">
             <button id="btn-fullscreen" class="icon-btn" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen" aria-pressed="false">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+              <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+              <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
             </button>
             <button id="btn-close" class="icon-btn" type="button" title="Close presentation (Esc)" aria-label="Close presentation">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>

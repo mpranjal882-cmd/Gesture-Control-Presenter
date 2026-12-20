@@ -18,8 +18,12 @@ const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
  * @param {object} deps
  * @param {HTMLCanvasElement} deps.canvas  the drawing layer
  * @param {{ on: Function }} deps.engine   the gesture engine
+ * @param {(p: {x,y}) => {x,y}} [deps.toContent] converts a slide point to
+ *        zoomed-content space (from slideZoom.js), so you can draw while zoomed
+ * @param {() => number} [deps.getScale] current zoom, so lines drawn while
+ *        zoomed in look as thick as normal ones on screen
  */
-export function createDrawingLayer({ canvas, engine }) {
+export function createDrawingLayer({ canvas, engine, toContent = (p) => p, getScale = () => 1 }) {
   const cfg = CONFIG.pen;
   const ctx = canvas.getContext('2d');
   const strokesBySlide = new Map(); // slide index → [{ color, width, points }]
@@ -29,6 +33,7 @@ export function createDrawingLayer({ canvas, engine }) {
   let cssWidth = 0;
   let cssHeight = 0;
   let ratio = 1;
+  let detail = 1; // extra resolution while zoomed in
   let clearing = null; // running fade-out animation
 
   /** Strokes of the current slide (created on first use). */
@@ -45,7 +50,7 @@ export function createDrawingLayer({ canvas, engine }) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.strokeStyle = stroke.color;
     ctx.fillStyle = stroke.color;
-    ctx.lineWidth = Math.max(1.5, stroke.width * cssWidth);
+    ctx.lineWidth = Math.max(0.75, stroke.width * cssWidth);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
   }
@@ -106,7 +111,7 @@ export function createDrawingLayer({ canvas, engine }) {
   function resize({ width, height }) {
     cssWidth = width;
     cssHeight = height;
-    ratio = Math.min(window.devicePixelRatio || 1, 2);
+    ratio = Math.min(window.devicePixelRatio || 1, 2) * detail;
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     redraw();
@@ -115,12 +120,12 @@ export function createDrawingLayer({ canvas, engine }) {
   // ---- Strokes ------------------------------------------------------------
 
   function beginStroke() {
-    current = { color: cfg.colors[colorIndex].value, width: cfg.widthRatio, points: [], slide: slideIndex };
+    current = { color: cfg.colors[colorIndex].value, width: cfg.widthRatio / getScale(), points: [], slide: slideIndex };
   }
 
   function addPoint(point) {
     if (!current) return;
-    const p = cameraToSlide(point);
+    const p = toContent(cameraToSlide(point));
     const last = current.points[current.points.length - 1];
     if (last && Math.hypot(p.x - last.x, p.y - last.y) < cfg.minPointDistance) return;
     current.points.push(p);
@@ -184,6 +189,14 @@ export function createDrawingLayer({ canvas, engine }) {
       if (!cfg.colors[index]) return false;
       colorIndex = index;
       return cfg.colors[index].name;
+    },
+
+    /** Redraw at `scale`× resolution so lines stay sharp when zoomed in. */
+    setDetail(scale) {
+      const next = Math.max(1, Math.round(scale * 2) / 2);
+      if (next === detail) return;
+      detail = next;
+      if (cssWidth > 0) resize({ width: cssWidth, height: cssHeight });
     },
 
     /** Forget every drawing (a new presentation was opened). */

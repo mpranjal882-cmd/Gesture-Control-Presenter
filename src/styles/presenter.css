@@ -35,6 +35,18 @@
   box-shadow: none;
 }
 
+/* Holds the slide + drawing canvases; slideZoom.js sets its transform. */
+.slide-content {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.slide-content.is-animating {
+  transition-property: transform;
+  transition-timing-function: var(--ease-out);
+}
+
 .layer {
   position: absolute;
   inset: 0;

@@ -27,6 +27,7 @@ export function createSlideRenderer({ stage, viewport, canvases }) {
   let showToken = 0; // increases on every show(); stale renders are ignored
   let viewportSize = { width: 0, height: 0 };
   let resizeTimer = 0;
+  let detail = 1; // extra resolution while zoomed in (1 = normal)
 
   /** Pixel ratio used for rendering, capped to keep renders fast. */
   function pixelRatio() {
@@ -56,7 +57,7 @@ export function createSlideRenderer({ stage, viewport, canvases }) {
 
     const job = (async () => {
       const fit = await fitPage(index);
-      let ratio = pixelRatio();
+      let ratio = pixelRatio() * detail;
       const pixels = fit.cssWidth * fit.cssHeight * ratio * ratio;
       if (pixels > cfg.maxCanvasPixels) ratio *= Math.sqrt(cfg.maxCanvasPixels / pixels);
 
@@ -135,6 +136,7 @@ export function createSlideRenderer({ stage, viewport, canvases }) {
 
   /** Pre-render next, then previous slide (one at a time to avoid jank). */
   function prefetchAround(index) {
+    if (detail > 1) return; // zoom resets on slide change, so don't waste work
     const token = showToken;
     const next = index + 1;
     const prev = index - 1;
@@ -176,6 +178,25 @@ export function createSlideRenderer({ stage, viewport, canvases }) {
     }
   }
 
+  /**
+   * Re-render the current slide at `scale`× resolution (called when a zoom
+   * settles) so text stays sharp when zoomed in. No animation.
+   */
+  function setDetail(scale) {
+    const next = Math.max(1, Math.round(scale * 2) / 2); // steps of 0.5
+    if (next === detail) return;
+    detail = next;
+    cache = new Map();
+    if (!source || currentIndex < 0) return;
+    const token = ++showToken;
+    const index = currentIndex;
+    renderSlide(index)
+      .then((slide) => {
+        if (token === showToken) paint(front, slide.canvas);
+      })
+      .catch((err) => console.error('[slideRenderer] zoom re-render failed:', err));
+  }
+
   /** Use a new slide source (PDF or demo) and forget old renders. */
   function setSource(newSource) {
     source = newSource;
@@ -211,6 +232,7 @@ export function createSlideRenderer({ stage, viewport, canvases }) {
   return {
     show,
     setSource,
+    setDetail,
     reset,
     getViewportSize: () => ({ ...viewportSize }),
   };

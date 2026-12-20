@@ -3,11 +3,12 @@
  * Turns hands into gestures. Every camera frame it:
  *  1. analyses each hand (handShape.js) and picks the main hand
  *     (the biggest = closest to the camera; it keeps following that hand)
- *  2. finds the "raw pose" by priority: PINCH > FIST > PALM > POINT
+ *  2. finds the "raw pose" by priority: ZOOM (two hands pinching) > PINCH >
+ *     FIST > PALM > POINT
  *  3. only accepts a pose once it was seen 3 frames in a row ("stable pose")
  *     — a single noisy frame can never fire a gesture
- *  4. lets the active pose's detector emit its events (laser, drawing, holds)
- *  5. checks for swipes (not while pinching / pointing)
+ *  4. lets the active pose's detector emit its events (laser, drawing, holds, zoom)
+ *  5. checks for swipes (not while pinching / pointing / zooming)
  * While paused, ONLY the fist is checked, so you can always resume.
  *
  * Usage:  engine.on('SWIPE_RIGHT', fn) … engine.update(hands, timeMs)
@@ -15,6 +16,7 @@
  * Events: SWIPE_LEFT, SWIPE_RIGHT,
  *         POINT_START, POINT_MOVE {x,y}, POINT_END,
  *         PINCH_START, PINCH_MOVE {x,y}, PINCH_END,
+ *         ZOOM_START {center, distance}, ZOOM_MOVE {center, distance}, ZOOM_END,
  *         HOLD_PROGRESS {gesture, progress}, HOLD_END {gesture, completed},
  *         PALM_HOLD, FIST_HOLD, POSE {pose}
  * Positions are in camera space (0–1, NOT mirrored).
@@ -29,8 +31,11 @@ import { createPointDetector } from './detectors/pointDetector.js';
 import { createSwipeDetector } from './detectors/swipeDetector.js';
 import { createZoomDetector } from './detectors/zoomDetector.js';
 
-/** Highest priority first. Pinch beats point (spec), fist beats palm. */
-const PRIORITY = ['PINCH', 'FIST', 'PALM', 'POINT'];
+/**
+ * One-hand poses checked after ZOOM and PINCH, highest priority first.
+ * Full order: ZOOM > PINCH > FIST > PALM > POINT (pinch beats point, as specified).
+ */
+const PRIORITY = ['FIST', 'PALM', 'POINT'];
 
 /**
  * @param {object} options
@@ -42,13 +47,16 @@ export function createGestureEngine({ isPaused }) {
   const emit = events.emit;
 
   const poses = {
+    ZOOM: createZoomDetector(emit),
     PINCH: createPinchDetector(emit),
     FIST: createFistDetector(emit),
     PALM: createPalmDetector(emit),
     POINT: createPointDetector(emit),
   };
   const swipe = createSwipeDetector(emit);
-  const zoom = createZoomDetector(emit);
+  // After a two-hand zoom, the hand that lets go last is still pinching —
+  // it must open once before it can draw, or it would leave a stray line.
+  let blockPinchUntilRelease = false;
 
   let aspect = 4 / 3;
   let candidate = 'NONE'; // pose seen in the latest frames
@@ -88,22 +96,35 @@ export function createGestureEngine({ isPaused }) {
   /** Switch the acted-on pose: end the old one, start the new one. */
   function setStablePose(next, frame) {
     if (next === stablePose) return;
+    if (stablePose === 'ZOOM') blockPinchUntilRelease = true;
     poses[stablePose]?.exit(frame);
     stablePose = next;
     poses[next]?.enter(frame);
     emit('POSE', { pose: next });
   }
 
-  /** The highest-priority pose the main hand is making right now. */
-  function detectRawPose(shape, paused) {
-    if (!shape) {
+  /** The highest-priority pose being made right now. */
+  function detectRawPose(shape, shapes, paused) {
+    if (!shape || paused) {
       poses.PINCH.resetHysteresis();
-      return 'NONE';
+      poses.ZOOM.resetHysteresis();
+      if (!shape) blockPinchUntilRelease = false;
+      return shape && poses.FIST.matches(shape) ? 'FIST' : 'NONE';
     }
-    if (paused) {
-      poses.PINCH.resetHysteresis();
-      return poses.FIST.matches(shape) ? 'FIST' : 'NONE';
+    // Two-hand zoom looks at all hands and beats every one-hand pose.
+    if (poses.ZOOM.matches(shapes)) return 'ZOOM';
+
+    // Pinch beats the other one-hand poses (checked every frame so its
+    // hysteresis memory stays correct).
+    const pinching = poses.PINCH.matches(shape);
+    if (blockPinchUntilRelease) {
+      // Unblock only once NO hand is pinching any more (the main hand may
+      // switch to the hand that let go first).
+      const anyPinching = shapes.some((s) => s.pinchDistance < cfg.pinch.offDistance);
+      if (!anyPinching) blockPinchUntilRelease = false;
     }
+    if (pinching) return blockPinchUntilRelease ? 'NONE' : 'PINCH';
+
     for (const name of PRIORITY) {
       if (poses[name].matches(shape)) return name;
     }
@@ -129,10 +150,10 @@ export function createGestureEngine({ isPaused }) {
     primaryWrist = shape ? shape.wrist : null;
     framesWithHand = shape ? framesWithHand + 1 : 0;
 
-    const frame = { t, shape, shapes, jumped, paused };
+    const frame = { t, shape, shapes, jumped, paused, aspect };
 
     // 1. Raw pose → stable pose (must repeat for N frames).
-    const raw = detectRawPose(shape, paused);
+    const raw = detectRawPose(shape, shapes, paused);
     if (raw === candidate) candidateFrames += 1;
     else {
       candidate = raw;
@@ -154,9 +175,6 @@ export function createGestureEngine({ isPaused }) {
       poses.FIST.interrupt(t, shape);
     }
 
-    // 4. Two-hand zoom (Stage 6).
-    if (!paused) zoom.update(frame);
-
     lastFrame = { frame, raw };
   }
 
@@ -167,9 +185,10 @@ export function createGestureEngine({ isPaused }) {
     candidateFrames = 0;
     primaryWrist = null;
     framesWithHand = 0;
+    blockPinchUntilRelease = false;
     poses.PINCH.resetHysteresis();
+    poses.ZOOM.resetHysteresis();
     swipe.reset();
-    zoom.reset();
     lastFrame = null;
   }
 

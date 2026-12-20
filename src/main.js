@@ -25,6 +25,7 @@ import { createDemoSource } from './slides/demoSlides.js';
 import { loadPdf } from './slides/pdfLoader.js';
 import { createSlideNavigator } from './slides/slideNavigator.js';
 import { createSlideRenderer } from './slides/slideRenderer.js';
+import { createSlideZoom } from './slides/slideZoom.js';
 import { exitFullscreen, isFullscreen, msSinceFullscreenExit, toggleFullscreen } from './ui/fullscreen.js';
 import { createPresenterView } from './ui/presenterView.js';
 import { initStartScreen } from './ui/startScreen.js';
@@ -49,11 +50,17 @@ const preview = createCameraPreview({
 });
 const gestures = createGestureEngine({ isPaused: () => getState().paused });
 const laser = createLaserPointer({ canvas: presenter.elements.laserCanvas, engine: gestures });
-const drawing = createDrawingLayer({ canvas: presenter.elements.drawCanvas, engine: gestures });
+const zoom = createSlideZoom({ content: presenter.elements.content, engine: gestures });
+const drawing = createDrawingLayer({
+  canvas: presenter.elements.drawCanvas,
+  engine: gestures,
+  toContent: zoom.toContent,
+  getScale: zoom.getScale,
+});
 createStatusHud();
 createDebugPanel(gestures);
 createToast();
-createHoldRing(gestures);
+createHoldRing(gestures, zoom.isZoomed);
 
 // Development only: lets you poke the engine from the browser console.
 if (import.meta.env.DEV) window.__airslide = { gestures, getState };
@@ -193,10 +200,18 @@ function openDemo() {
 }
 
 // Whenever the slide changes, draw it (animated if moving next/prev).
+// Each slide starts un-zoomed (reset first, so the new slide renders at 1×).
 bus.on('slide:change', ({ index, direction }) => {
+  zoom.reset({ animate: false });
   renderer.show(index, direction).catch((err) => {
     console.error('[main] could not render slide', index + 1, err);
   });
+});
+
+// When a zoom settles, re-render slide + drawings sharp at that zoom level.
+bus.on('zoom:settled', ({ scale }) => {
+  renderer.setDetail(scale);
+  drawing.setDetail(scale);
 });
 
 // ---- Actions: the only way anything changes ----------------------------
@@ -245,6 +260,7 @@ registerAction(ACTIONS.SWITCH_CAMERA, () => {
 });
 
 registerAction(ACTIONS.CLEAR_DRAWINGS, () => drawing.clear());
+registerAction(ACTIONS.RESET_ZOOM, () => zoom.reset());
 registerAction(ACTIONS.SET_PEN_COLOR, (index) => drawing.setColor(index));
 
 registerAction(ACTIONS.TOGGLE_DEBUG, () => {
@@ -260,5 +276,8 @@ initKeyboard({ isEnabled: () => getState().screen === 'presenter' });
 const fromGesture = { source: 'gesture' };
 gestures.on('SWIPE_RIGHT', () => runAction(ACTIONS.NEXT_SLIDE, fromGesture));
 gestures.on('SWIPE_LEFT', () => runAction(ACTIONS.PREV_SLIDE, fromGesture));
-gestures.on('PALM_HOLD', () => runAction(ACTIONS.CLEAR_DRAWINGS, fromGesture));
+// Open palm: un-zoom first if zoomed in, otherwise clear the drawings.
+gestures.on('PALM_HOLD', () =>
+  runAction(zoom.isZoomed() ? ACTIONS.RESET_ZOOM : ACTIONS.CLEAR_DRAWINGS, fromGesture),
+);
 gestures.on('FIST_HOLD', () => runAction(ACTIONS.TOGGLE_PAUSE, fromGesture));

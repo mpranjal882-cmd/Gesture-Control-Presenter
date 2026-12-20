@@ -84,7 +84,12 @@ export const CONFIG = {
       maxVerticalRatio: 0.6, // …and vertical must be smaller than 0.6 × horizontal
       cooldownMs: 800, // one swipe = one slide
       oppositeCooldownMs: 1200, // longer pause before the reverse direction (the hand's return move)
-      ignoreWhile: ['PINCH', 'POINT'], // no swipes while drawing or using the laser
+      ignoreWhile: ['PINCH', 'POINT', 'ZOOM'], // no swipes while drawing, pointing or zooming
+    },
+    zoom: {
+      min: 1,
+      max: 3,
+      resetAnimationMs: 250,
     },
     hold: {
       durationMs: 1000, // open palm / fist must be held this long

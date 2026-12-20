@@ -133,6 +133,15 @@ button {
   stroke-linejoin: round;
 }
 
+/* Fullscreen button shows "enter" or "exit" icon depending on its state. */
+.icon-btn .icon-exit,
+.icon-btn[aria-pressed='true'] .icon-enter {
+  display: none;
+}
+.icon-btn[aria-pressed='true'] .icon-exit {
+  display: block;
+}
+
 /* ---- Pills (small status labels) ---- */
 .pill {
   display: inline-flex;

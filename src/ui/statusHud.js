@@ -6,6 +6,7 @@
  *  - "Hand detected" / "No hand"
  *  - tracking FPS
  *  - a big "⏸ Paused" badge while gesture control is off
+ *  - the zoom level while zoomed in
  * It only reacts to state changes, so it never touches the DOM every frame.
  */
 import { getState, watchState } from '../core/state.js';
@@ -41,6 +42,15 @@ export function createStatusHud() {
     fps.classList.toggle('is-warn', ready && state.fps > 0 && state.fps < 20);
   }
 
+  const zoomPill = document.getElementById('hud-zoom');
+
+  /** Show the zoom level while zoomed in. */
+  function renderZoom(state) {
+    zoomPill.hidden = state.zoom <= 1;
+    zoomPill.textContent = `🔍 ${state.zoom.toFixed(1)}×`;
+  }
+
+  watchState(['zoom'], renderZoom);
   watchState(['slideIndex', 'slideCount'], renderCounter);
   watchState(['paused'], renderGestures);
   watchState(['cameraStatus', 'handDetected', 'fps'], renderTracking);
